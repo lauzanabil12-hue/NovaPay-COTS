@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { LlmModule } from './llm/llm.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { SandboxModule } from './sandbox/sandbox.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { SandboxModule } from './sandbox/sandbox.module';
     AuthModule,
     ApiKeysModule,
     SandboxModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],
