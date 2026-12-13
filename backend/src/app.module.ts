@@ -8,6 +8,7 @@ import { LlmModule } from './llm/llm.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { SandboxModule } from './sandbox/sandbox.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { WithdrawalsModule } from './withdrawals/withdrawals.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     ApiKeysModule,
     SandboxModule,
     DashboardModule,
+    WithdrawalsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
