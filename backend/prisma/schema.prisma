@@ -1,7 +1,6 @@
+
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -9,38 +8,8 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  password  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("users")
-}
-
-enum InquiryStatus {
-  NEW
-  IN_PROGRESS
-  RESOLVED
-}
-
-model Inquiry {
-  id        String        @id @default(uuid())
-  name      String
-  email     String
-  message   String
-  status    InquiryStatus @default(NEW)
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-
-  @@index([createdAt])
-  @@map("inquiries")
-}
-
 model ApiKey {
-  id         String    @id @default(cuid())
+  id         String    @id
   ownerId    String
   name       String
   prefix     String
@@ -52,19 +21,68 @@ model ApiKey {
   @@index([ownerId, createdAt])
   @@index([ownerId, revokedAt])
 }
-model Transaction {
-  id                String   @id @default(uuid())
-  title             String
-  description       String?
-  recipientOrSender String?
-  reference         String?
-  type              String   // TOPUP, TRANSFER, PAYMENT, INCOME, EXPENSE
-  amount            Float
-  status            String   @default("SUCCESS") // PENDING, SUCCESS, FAILED
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+
+model inquiries {
+  id        String        @id
+  name      String
+  email     String
+  message   String
+  status    InquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime
 
   @@index([createdAt])
-  @@index([status, type])
-  @@map("transactions")
+}
+
+model users {
+  id        String   @id
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+}
+
+model Product {
+  id        String   @id @default(cuid())
+  name      String
+  price     Int
+  stock     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactionItems PosTransactionItem[]
+
+  @@map("products")
+}
+
+model PosTransaction {
+  id        String   @id @default(cuid())
+  total     Int
+  payment   Int
+  change    Int
+  createdAt DateTime @default(now())
+
+  items PosTransactionItem[]
+
+  @@map("pos_transactions")
+}
+
+model PosTransactionItem {
+  id            String @id @default(cuid())
+  productId     String
+  transactionId String
+  quantity      Int
+  price         Int
+
+  product     Product        @relation(fields: [productId], references: [id])
+  transaction PosTransaction @relation(fields: [transactionId], references: [id])
+
+  @@map("pos_transaction_items")
+}
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
 }
