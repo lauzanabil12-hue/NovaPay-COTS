@@ -2,7 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AuthLayout from '../components/AuthLayout.vue'
-import { getUsers } from '../services/api'
+import { loginUser, saveSession } from '../services/api'
 
 const router = useRouter()
 
@@ -20,17 +20,14 @@ async function handleSubmit() {
   errorMessage.value = ''
 
   try {
-    // Ambil daftar akun dari mock API (public/data/users.json)
-    const users = await getUsers()
+    // POST /auth/login ke backend NestJS
+    const data = await loginUser({
+      email: form.email,
+      password: form.password,
+    })
 
-    const user = users.find(
-      (item) => item.email === form.email && item.password === form.password,
-    )
-
-    if (!user) {
-      errorMessage.value = 'Email atau password salah.'
-      return
-    }
+    // Simpan access_token + data user ke localStorage
+    saveSession(data)
 
     router.push('/dashboard')
   } catch (error) {
