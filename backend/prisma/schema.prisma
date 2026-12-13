@@ -20,6 +20,25 @@ model User {
   @@map("users")
 }
 
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+}
+
+model Inquiry {
+  id        String        @id @default(uuid())
+  name      String
+  email     String
+  message   String
+  status    InquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([createdAt])
+  @@map("inquiries")
+}
+
 model ApiKey {
   id         String    @id @default(cuid())
   ownerId    String
