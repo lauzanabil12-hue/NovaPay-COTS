@@ -18,6 +18,40 @@
         </div>
       </header>
 
+      <section class="integration-panel">
+        <h2>Integrasi API NovaPay (Sandbox)</h2>
+        <p>Dokumentasi endpoint baru tersedia di <a :href="`${apiBase}/api/docs`" target="_blank" rel="noopener">Swagger/OpenAPI</a>. API key hanya ditampilkan sekali saat dibuat.</p>
+        <p v-if="integrationError" role="alert" class="integration-error">{{ integrationError }}</p>
+        <p v-if="integrationMessage" role="status">{{ integrationMessage }}</p>
+        <div class="integration-row">
+          <input v-model="keyName" aria-label="Nama API key" placeholder="Nama API key" maxlength="80" />
+          <button type="button" @click="createKey">Buat API key</button>
+          <button type="button" @click="loadKeys">Muat daftar key</button>
+        </div>
+        <p v-if="createdKey" class="secret-once">Salin sekarang (tidak akan ditampilkan lagi): <code>{{ createdKey }}</code></p>
+        <ul v-if="apiKeys.length">
+          <li v-for="item in apiKeys" :key="item.id">{{ item.name }} — {{ item.prefix }}… — {{ item.revokedAt ? 'Dicabut' : 'Aktif' }}
+            <button v-if="!item.revokedAt" type="button" @click="revokeKey(item.id)">Cabut</button>
+          </li>
+        </ul>
+        <h3>Uji transaksi sandbox</h3>
+        <div class="integration-row">
+          <input v-model="testKey" aria-label="API key sandbox" placeholder="np_test_…" autocomplete="off" />
+          <input v-model.number="testAmount" aria-label="Nominal simulasi" type="number" min="1000" max="100000000" />
+          <button type="button" @click="simulate">Simulasikan</button>
+        </div>
+        <pre v-if="simulation">{{ JSON.stringify(simulation, null, 2) }}</pre>
+        <h3>AI Integration Helper</h3>
+        <div class="integration-row">
+          <select v-model="helperLanguage" aria-label="Bahasa snippet"><option value="curl">cURL</option><option value="javascript">JavaScript</option></select>
+          <input v-model="errorCode" aria-label="Kode error" placeholder="Kode error (opsional)" />
+          <button type="button" @click="askHelper">Buat panduan</button>
+        </div>
+        <pre v-if="helperResult">{{ helperResult.snippet }}
+
+{{ helperResult.explanation }}</pre>
+      </section>
+
       <DataState :loading="loading" :error="error" @retry="load">
         <nav class="toc-card">
           <div class="toc-header">
@@ -780,10 +814,49 @@ import { ref } from 'vue'
 import { getEndpoints } from '../services/api.js'
 import { useFetch } from '../composables/useFetch.js'
 import DataState from '../components/DataState.vue'
+import { apiBase, integrationRequest } from '../services/integrationApi.js'
 
 const { data: endpoints, loading, error, load } = useFetch(getEndpoints)
 
 const copiedKeys = ref({})
+const apiKeys = ref([])
+const keyName = ref('')
+const createdKey = ref('')
+const testKey = ref('')
+const testAmount = ref(10000)
+const simulation = ref(null)
+const helperLanguage = ref('curl')
+const errorCode = ref('')
+const helperResult = ref(null)
+const integrationError = ref('')
+const integrationMessage = ref('')
+
+async function runIntegration(action) {
+  integrationError.value = ''
+  integrationMessage.value = ''
+  try { await action() } catch (error) { integrationError.value = error.message }
+}
+function loadKeys() { return runIntegration(async () => { apiKeys.value = await integrationRequest('/api-keys') }) }
+function createKey() { return runIntegration(async () => {
+  if (!keyName.value.trim()) throw new Error('Nama API key wajib diisi')
+  const created = await integrationRequest('/api-keys', { method: 'POST', body: { name: keyName.value.trim() } })
+  createdKey.value = created.key
+  testKey.value = created.key
+  keyName.value = ''
+  apiKeys.value = await integrationRequest('/api-keys')
+  integrationMessage.value = 'API key dibuat. Simpan secret sebelum meninggalkan halaman.'
+}) }
+function revokeKey(id) { return runIntegration(async () => {
+  await integrationRequest(`/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  apiKeys.value = await integrationRequest('/api-keys')
+  integrationMessage.value = 'API key dicabut.'
+}) }
+function simulate() { return runIntegration(async () => {
+  simulation.value = await integrationRequest('/sandbox/simulate', { method: 'POST', apiKey: testKey.value, body: { amount: testAmount.value } })
+}) }
+function askHelper() { return runIntegration(async () => {
+  helperResult.value = await integrationRequest('/sandbox/ai-helper', { method: 'POST', body: { language: helperLanguage.value, ...(errorCode.value ? { errorCode: errorCode.value } : {}) } })
+}) }
 
 function copyText(text, key) {
   navigator.clipboard.writeText(text).then(() => {
@@ -1373,3 +1446,16 @@ function copyCode(elementId, key) {
 .endpoint-link:hover {
   text-decoration: underline;
 }
+
+<style scoped>
+.integration-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 24px; margin-bottom: 32px; }
+.integration-panel h2 { margin: 0 0 8px; font-size: 22px; }
+.integration-panel h3 { margin: 24px 0 10px; font-size: 16px; }
+.integration-panel p { color: #475569; line-height: 1.5; }
+.integration-panel .integration-error { color: #b91c1c; }
+.integration-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.integration-row input, .integration-row select { min-width: 160px; flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.integration-panel button { padding: 9px 14px; border: 0; border-radius: 8px; background: #4f46e5; color: #fff; cursor: pointer; }
+.integration-panel li { margin: 8px 0; }
+.integration-panel pre, .secret-once { white-space: pre-wrap; overflow-wrap: anywhere; background: #f1f5f9; padding: 12px; border-radius: 8px; }
+</style>
