@@ -20,3 +20,17 @@ model User {
 
   @@map("users")
 }
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  ownerId    String
+  name       String
+  prefix     String
+  keyHash    String    @unique
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+
+  @@index([ownerId, createdAt])
+  @@index([ownerId, revokedAt])
+}

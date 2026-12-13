@@ -5,6 +5,8 @@ import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { LlmModule } from './llm/llm.module';
+import { ApiKeysModule } from './api-keys/api-keys.module';
+import { SandboxModule } from './sandbox/sandbox.module';
 
 @Module({
   imports: [
@@ -14,6 +16,8 @@ import { LlmModule } from './llm/llm.module';
     PrismaModule,
     LlmModule,
     AuthModule,
+    ApiKeysModule,
+    SandboxModule,
   ],
   controllers: [AppController],
   providers: [AppService],
