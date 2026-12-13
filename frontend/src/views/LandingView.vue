@@ -2,10 +2,33 @@
 <script setup>
 import LandingNavbar from '../components/LandingNavbar.vue'
 import DataState from '../components/DataState.vue'
-import { getFeatures } from '../services/api'
+import { ref } from 'vue'
+import { getFeatures, getLandingStats, sendInquiry } from '../services/api'
 import { useFetch } from '../composables/useFetch'
 
 const { data: features, loading, error, load } = useFetch(getFeatures)
+const { data: stats, loading: busy, error: statsError, load: retry } = useFetch(getLandingStats)
+const sending = ref(false)
+const feedback = ref('')
+const failed = ref(false)
+
+async function submit(event) {
+  if (sending.value) return
+  const form = event.currentTarget
+  sending.value = true
+  feedback.value = ''
+  failed.value = false
+  try {
+    await sendInquiry(Object.fromEntries(new FormData(form)))
+    form.reset()
+    feedback.value = 'Pesan terkirim. Tim NovaPay akan menghubungimu melalui email.'
+  } catch (err) {
+    failed.value = true
+    feedback.value = err.message
+  } finally {
+    sending.value = false
+  }
+}
 </script>
 
 <template>
@@ -29,6 +52,15 @@ const { data: features, loading, error, load } = useFetch(getFeatures)
         </div>
       </section>
 
+      <section class="numbers" aria-label="Statistik NovaPay">
+        <DataState :loading="busy" :error="statsError" @retry="retry">
+          <dl v-if="stats">
+            <div><dt>Pengguna terdaftar</dt><dd>{{ stats.users.toLocaleString('id-ID') }}</dd></div>
+            <div><dt>Kunci API aktif</dt><dd>{{ stats.integrations.toLocaleString('id-ID') }}</dd></div>
+          </dl>
+        </DataState>
+      </section>
+
       <section id="features" class="features">
         <h2>Yang kamu butuhkan</h2>
 
@@ -48,6 +80,19 @@ const { data: features, loading, error, load } = useFetch(getFeatures)
             </article>
           </div>
         </DataState>
+      </section>
+      <section id="contact" class="contact">
+        <div>
+          <h2>Hubungi kami</h2>
+          <p>Punya pertanyaan tentang NovaPay untuk usahamu? Kirim pesan ke tim kami.</p>
+        </div>
+        <form @submit.prevent="submit">
+          <label>Nama<input name="name" autocomplete="name" maxlength="100" required :readonly="sending" /></label>
+          <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required :readonly="sending" /></label>
+          <label>Pesan<textarea name="message" rows="4" maxlength="2000" required :readonly="sending"></textarea></label>
+          <button :disabled="sending">{{ sending ? 'Mengirim…' : 'Kirim pesan' }}</button>
+          <p role="status" :class="{ failed }">{{ feedback }}</p>
+        </form>
       </section>
     </main>
 
@@ -156,6 +201,21 @@ const { data: features, loading, error, load } = useFetch(getFeatures)
   line-height: 1.7;
 }
 
+.numbers { padding: 32px 16px; border-bottom: 1px solid var(--border); }
+.numbers dl { display: flex; justify-content: center; gap: 12vw; margin: 0; text-align: center; }
+.numbers dl div { display: flex; flex-direction: column-reverse; }
+.numbers dt { color: var(--muted); font-size: 14px; }
+.numbers dd { margin: 0; font: 700 32px var(--font-heading); }
+.contact { display: grid; grid-template-columns: 2fr 3fr; gap: 32px; max-width: 1060px; margin: auto; padding: 48px 24px; border-top: 1px solid var(--border); }
+.contact h2 { font: 700 32px var(--font-heading); margin: 0 0 12px; }
+.contact p { line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+.contact form, .contact label { display: grid; gap: 10px; min-width: 0; }
+.contact input, .contact textarea, .contact button { padding: 14px; border: 1px solid var(--border); border-radius: 10px; font: inherit; min-width: 0; }
+.contact textarea { resize: vertical; }
+.contact button { background: var(--text); color: var(--white); cursor: pointer; }
+.contact button:disabled { opacity: .65; cursor: wait; }
+.contact .failed { color: #ac2035; }
+
 .landing__footer {
   padding: 24px;
   border-top: 1px solid var(--border);
@@ -182,7 +242,7 @@ const { data: features, loading, error, load } = useFetch(getFeatures)
     padding: 56px 20px;
   }
 
-  .features__grid {
+  .contact, .features__grid {
     grid-template-columns: 1fr;
     gap: 28px;
   }
