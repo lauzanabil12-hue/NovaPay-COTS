@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AuthLayout from '../components/AuthLayout.vue'
-import { getUsers } from '../services/api'
+import { registerUser } from '../services/api'
 
 const router = useRouter()
 
@@ -28,15 +28,12 @@ async function handleSubmit() {
   errorMessage.value = ''
 
   try {
-    // Ambil daftar akun dari mock API untuk cek email sudah dipakai atau belum
-    const users = await getUsers()
-
-    const emailUsed = users.some((item) => item.email === form.email)
-
-    if (emailUsed) {
-      errorMessage.value = 'Email sudah terdaftar. Silakan masuk.'
-      return
-    }
+    // POST /auth/register ke backend NestJS
+    await registerUser({
+      name: form.name,
+      email: form.email,
+      password: form.password,
+    })
 
     successMessage.value = 'Akun berhasil dibuat! Mengarahkan ke halaman masuk...'
     setTimeout(() => router.push('/login'), 1500)
