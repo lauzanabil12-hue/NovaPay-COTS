@@ -1,5 +1,14 @@
-node_modules
-# Keep environment variables out of version control
-.env
+node_modules/
+dist/
 
-/generated/prisma
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Prisma generated client
+/generated/prisma/
+src/generated/prisma/
+
+# TypeScript build cache
+*.tsbuildinfo

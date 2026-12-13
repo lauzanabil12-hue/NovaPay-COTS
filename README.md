@@ -5,9 +5,20 @@ Aplikasi pembayaran NovaPay, dibuat dengan Vue 3, Vue Router, dan Vite.
 ## Menjalankan project
 
 ```sh
+# Backend
+cd backend
+npm install
+# buat file .env dulu (isi DATABASE_URL + JWT_SECRET)
+npx prisma generate
+npm run start:dev
+
+# Frontend (terminal terpisah)
+cd frontend
 npm install
 npm run dev
 ```
+
+Backend jalan di `http://localhost:3000`, frontend di `http://localhost:5173`.
 
 ## Struktur folder
 
