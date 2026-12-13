@@ -6,6 +6,7 @@ import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { LlmModule } from './llm/llm.module';
+import { TransactionsModule } from './transactions/transactions.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { SandboxModule } from './sandbox/sandbox.module';
 import { DashboardModule } from './dashboard/dashboard.module';
@@ -18,6 +19,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     PrismaModule,
     PublicModule,
     LlmModule,
+    TransactionsModule,
     AuthModule,
     ApiKeysModule,
     SandboxModule,
