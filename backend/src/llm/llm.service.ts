@@ -3,16 +3,9 @@ import Groq from 'groq-sdk';
 
 @Injectable()
 export class LlmService {
-  private groq: Groq;
-
-  constructor() {
-    this.groq = new Groq({
-      apiKey: process.env.GROQ_API_KEY || '',
-    });
-  }
-
   async generateInsight(systemPrompt: string, userPrompt: string): Promise<string> {
-    if (!process.env.GROQ_API_KEY) {
+    const apiKey = process.env.GROQ_API_KEY?.trim();
+    if (!apiKey) {
       throw new InternalServerErrorException('GROQ_API_KEY belum dikonfigurasi di file .env');
     }
 
@@ -22,13 +15,30 @@ export class LlmService {
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
         ],
-        model: 'llama-3.3-70b-versatile',
+        model: 'openai/gpt-oss-120b',
         temperature: 0.4,
       });
 
-      return completion.choices[0]?.message?.content?.trim() || 'Tidak ada respons dari AI.';
-    } catch (error: any) {
-      throw new InternalServerErrorException(`Groq AI Error: ${error?.message || 'Unknown error'}`);
+    let lastError: any;
+
+    for (const model of candidateModels) {
+      try {
+        const completion = await groq.chat.completions.create({
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          model,
+          temperature: 0.4,
+        });
+
+        return completion.choices[0]?.message?.content?.trim() || 'Tidak ada respons dari AI.';
+      } catch (error: any) {
+        lastError = error;
+        console.error(`[LlmService Error - ${model}]:`, error?.message || error);
+      }
     }
+
+    throw new InternalServerErrorException(`Groq AI Error: ${lastError?.message || 'Unknown error'}`);
   }
 }

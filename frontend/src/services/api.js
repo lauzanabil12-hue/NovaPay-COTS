@@ -81,6 +81,9 @@ export const getEndpoints = () => request('endpoints.json')
 // AUTH API (backend NestJS sungguhan, bukan mock)
 // ============================================================
 
+export const getLandingStats = () => apiRequest('/public/landing-stats')
+export const sendInquiry = (body) => apiRequest('/inquiries', { method: 'POST', body })
+
 /** Ambil pesan error dari response backend NestJS. */
 async function parseError(response) {
   let message = 'Terjadi kesalahan pada server. Coba lagi nanti.'
@@ -117,6 +120,7 @@ async function apiRequest(path, { method = 'GET', body, token } = {}) {
   }
 
   if (!response.ok) {
+    if (response.status === 429) throw new Error('Terlalu banyak permintaan. Coba lagi dalam satu menit.')
     throw await parseError(response)
   }
 
