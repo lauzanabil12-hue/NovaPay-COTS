@@ -1,15 +1,88 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+model ApiKey {
+  id         String    @id
+  ownerId    String
+  name       String
+  prefix     String
+  keyHash    String    @unique
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+
+  @@index([ownerId, createdAt])
+  @@index([ownerId, revokedAt])
+}
+
+model inquiries {
+  id        String        @id
+  name      String
+  email     String
+  message   String
+  status    InquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime
+
+  @@index([createdAt])
+}
+
+model users {
+  id        String   @id
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+}
+
+model Product {
+  id        String   @id @default(cuid())
+  name      String
+  price     Int
+  stock     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactionItems PosTransactionItem[]
+
+  @@map("products")
+}
+
+model PosTransaction {
+  id        String   @id @default(cuid())
+  total     Int
+  payment   Int
+  change    Int
+  createdAt DateTime @default(now())
+
+  items PosTransactionItem[]
+
+  @@map("pos_transactions")
+}
+
+model PosTransactionItem {
+  id            String @id @default(cuid())
+  productId     String
+  transactionId String
+  quantity      Int
+  price         Int
+
+  product     Product        @relation(fields: [productId], references: [id])
+  transaction PosTransaction @relation(fields: [transactionId], references: [id])
+
+  @@map("pos_transaction_items")
+}
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
 }
