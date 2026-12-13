@@ -4,6 +4,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { LlmModule } from './llm/llm.module';
+import { TransactionsModule } from './transactions/transactions.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { LlmModule } from './llm/llm.module';
     }),
     PrismaModule,
     LlmModule,
+    TransactionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
