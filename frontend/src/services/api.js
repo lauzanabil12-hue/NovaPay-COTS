@@ -139,6 +139,22 @@ export const loginUser = (payload) =>
 export const getAuthProfile = (token = getToken()) =>
   apiRequest('/auth/profile', { token })
 
+/** POST /auth/ai-security-check -> { score, level, issues, advice, source } */
+export const checkPasswordSecurity = (password) =>
+  apiRequest('/auth/ai-security-check', { method: 'POST', body: { password } })
+
+/** GET /users/profile (butuh JWT) */
+export const getUserProfile = (token = getToken()) =>
+  apiRequest('/users/profile', { token })
+
+/** PATCH /users/profile -> { message, user } */
+export const updateUserProfile = (payload, token = getToken()) =>
+  apiRequest('/users/profile', { method: 'PATCH', body: payload, token })
+
+/** PATCH /users/password -> { message } */
+export const changeUserPassword = (payload, token = getToken()) =>
+  apiRequest('/users/password', { method: 'PATCH', body: payload, token })
+
 // --- Helper penyimpanan sesi di localStorage ---
 
 export const getToken = () => localStorage.getItem('token')
@@ -154,6 +170,35 @@ export function getCurrentUser() {
   } catch {
     return null
   }
+}
+
+/** Baca klaim `exp` dari JWT tanpa memverifikasi tanda tangan (itu tugas backend). */
+function isTokenExpired(token) {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]))
+    if (!payload.exp) return false
+    return payload.exp * 1000 <= Date.now()
+  } catch {
+    // Token tidak berbentuk JWT -> anggap tidak dipakai.
+    return true
+  }
+}
+
+/**
+ * Dipakai penjaga rute. Token yang sudah kedaluwarsa dianggap tidak login
+ * dan sesinya dibersihkan, supaya tidak masuk halaman yang langsung gagal 401.
+ */
+export function isLoggedIn() {
+  const token = getToken()
+
+  if (!token) return false
+
+  if (isTokenExpired(token)) {
+    clearSession()
+    return false
+  }
+
+  return true
 }
 
 export function clearSession() {

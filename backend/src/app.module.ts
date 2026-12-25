@@ -12,6 +12,8 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { ProductsModule } from './products/products.module';
 import { PosModule } from './pos/pos.module';
 import { WithdrawalsModule } from './withdrawals/withdrawals.module';
+import { UsersModule } from './users/users.module';
+import { TransactionsModule } from './transactions/transactions.module';
 
 @Module({
   imports: [
@@ -22,12 +24,14 @@ import { WithdrawalsModule } from './withdrawals/withdrawals.module';
     PublicModule,
     LlmModule,
     AuthModule,
+    UsersModule,
     ApiKeysModule,
     SandboxModule,
     DashboardModule,
     ProductsModule,
     PosModule,
     WithdrawalsModule,
+    TransactionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@n
 import { AuthService } from './auth.service';
 import { CurrentUser } from './current-user.decorator';
 import type { CurrentUserPayload } from './current-user.decorator';
-import { LoginDto, RegisterDto } from './dto/auth.dto';
+import { AiSecurityCheckDto, LoginDto, RegisterDto } from './dto/auth.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 @Controller('auth')
@@ -18,6 +18,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @Post('ai-security-check')
+  @HttpCode(HttpStatus.OK)
+  aiSecurityCheck(@Body() dto: AiSecurityCheckDto) {
+    return this.authService.aiSecurityCheck(dto);
   }
 
   @Get('profile')

@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
+import { LlmService } from '../llm/llm.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('AuthService', () => {
@@ -19,6 +20,10 @@ describe('AuthService', () => {
     signAsync: jest.fn().mockResolvedValue('fake.jwt.token'),
   };
 
+  const llmMock = {
+    generateInsight: jest.fn(),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
 
@@ -27,6 +32,7 @@ describe('AuthService', () => {
         AuthService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: JwtService, useValue: jwtMock },
+        { provide: LlmService, useValue: llmMock },
       ],
     }).compile();
 
@@ -117,6 +123,47 @@ describe('AuthService', () => {
       await expect(
         service.login({ email: 'unknown@novapay.test', password: 'rahasia123' }),
       ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+  });
+
+  describe('aiSecurityCheck', () => {
+    it('menilai password lemah dan memakai saran dari AI', async () => {
+      llmMock.generateInsight.mockResolvedValue('Tambahkan simbol dan perpanjang password.');
+
+      const result = await service.aiSecurityCheck({ password: 'password123' });
+
+      expect(result.level).toBe('lemah');
+      expect(result.source).toBe('ai');
+      expect(result.advice).toBe('Tambahkan simbol dan perpanjang password.');
+      expect(result.issues).toContain('mengandung kata yang umum dipakai sebagai password');
+    });
+
+    it('tidak pernah mengirim isi password ke AI', async () => {
+      llmMock.generateInsight.mockResolvedValue('Saran apa pun.');
+
+      await service.aiSecurityCheck({ password: 'SandiSuperRahasia#99' });
+
+      const [systemPrompt, userPrompt] = llmMock.generateInsight.mock.calls[0];
+      expect(systemPrompt).not.toContain('SandiSuperRahasia#99');
+      expect(userPrompt).not.toContain('SandiSuperRahasia#99');
+    });
+
+    it('memberi nilai tinggi untuk password yang kuat', async () => {
+      llmMock.generateInsight.mockResolvedValue('Sudah bagus.');
+
+      const result = await service.aiSecurityCheck({ password: 'J7#vQm2!zPx9Lr4@' });
+
+      expect(result.level).toBe('kuat');
+      expect(result.score).toBeGreaterThanOrEqual(75);
+    });
+
+    it('jatuh ke saran lokal kalau AI gagal', async () => {
+      llmMock.generateInsight.mockRejectedValue(new Error('GROQ_API_KEY belum dikonfigurasi'));
+
+      const result = await service.aiSecurityCheck({ password: 'qwerty' });
+
+      expect(result.source).toBe('fallback');
+      expect(result.advice).toContain('Password tergolong lemah');
     });
   });
 });

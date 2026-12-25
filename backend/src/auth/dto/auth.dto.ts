@@ -21,3 +21,9 @@ export class LoginDto {
   @IsNotEmpty({ message: 'Password tidak boleh kosong' })
   password: string;
 }
+
+export class AiSecurityCheckDto {
+  @IsString()
+  @IsNotEmpty({ message: 'Password tidak boleh kosong' })
+  password: string;
+}
