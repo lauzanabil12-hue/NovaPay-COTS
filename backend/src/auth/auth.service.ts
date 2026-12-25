@@ -6,8 +6,10 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { LlmService } from '../llm/llm.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { LoginDto, RegisterDto } from './dto/auth.dto';
+import { AiSecurityCheckDto, LoginDto, RegisterDto } from './dto/auth.dto';
+import { analyzePassword, buildFallbackAdvice, describeForAi } from './password-strength';
 
 const SAFE_USER_SELECT = {
   id: true,
@@ -22,6 +24,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly llmService: LlmService,
   ) {}
 
   /** POST /auth/register */
@@ -94,5 +97,41 @@ export class AuthService {
     }
 
     return user;
+  }
+
+  /**
+   * POST /auth/ai-security-check
+   * Menilai kekuatan password lalu minta saran perbaikan ke AI.
+   * Catatan keamanan: isi password TIDAK dikirim ke AI, hanya ciri-cirinya.
+   */
+  async aiSecurityCheck(dto: AiSecurityCheckDto) {
+    const analysis = analyzePassword(dto.password);
+
+    const systemPrompt = [
+      'Kamu adalah penasihat keamanan akun aplikasi pembayaran NovaPay.',
+      'Kamu hanya menerima ringkasan ciri sebuah password, bukan password-nya.',
+      'Jawab dalam bahasa Indonesia, maksimal 3 kalimat, ramah dan konkret.',
+      'Sebutkan apa yang perlu diperbaiki dan beri satu contoh pola password yang lebih aman.',
+      'Jangan meminta atau menebak isi password pengguna.',
+    ].join(' ');
+
+    let advice: string;
+    let source: 'ai' | 'fallback' = 'ai';
+
+    try {
+      advice = await this.llmService.generateInsight(systemPrompt, describeForAi(analysis));
+    } catch {
+      // AI tidak tersedia (API key kosong / rate limit) -> tetap beri saran lokal.
+      advice = buildFallbackAdvice(analysis);
+      source = 'fallback';
+    }
+
+    return {
+      score: analysis.score,
+      level: analysis.level,
+      issues: analysis.issues,
+      advice,
+      source,
+    };
   }
 }

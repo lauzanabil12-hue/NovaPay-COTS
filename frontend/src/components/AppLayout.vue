@@ -1,9 +1,34 @@
 <script setup>
-import { ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import '../assets/styles/dashboard.css'
+import { clearSession, getCurrentUser, isLoggedIn } from '../services/api'
 
+const router = useRouter()
 const menuOpen = ref(false)
+
+// Dibaca ulang tiap menu dibuka supaya ikut berubah setelah login/logout.
+const sessionTick = ref(0)
+const loggedIn = computed(() => {
+  void sessionTick.value
+  return isLoggedIn()
+})
+const currentUser = computed(() => {
+  void sessionTick.value
+  return getCurrentUser()
+})
+
+function toggleMenu() {
+  sessionTick.value += 1
+  menuOpen.value = !menuOpen.value
+}
+
+function handleLogout() {
+  clearSession()
+  sessionTick.value += 1
+  menuOpen.value = false
+  router.push('/login')
+}
 
 const mainMenu = [
   { label: 'Dashboard', to: '/dashboard' },
@@ -12,7 +37,7 @@ const mainMenu = [
   { label: 'Integrasi', to: '/api-docs' },
 ]
 
-const accountMenu = [
+const guestMenu = [
   { label: 'Register', to: '/register' },
   { label: 'Login', to: '/login' },
 ]
@@ -26,7 +51,7 @@ const accountMenu = [
         type="button"
         aria-label="Buka menu navigasi"
         :aria-expanded="menuOpen"
-        @click="menuOpen = !menuOpen"
+        @click="toggleMenu"
       >
         <span></span>
         <span></span>
@@ -72,16 +97,29 @@ const accountMenu = [
 
         <p class="menu-heading account-heading">AKUN</p>
 
-        <RouterLink
-          v-for="item in accountMenu"
-          :key="item.to"
-          :to="item.to"
-          class="nav-item"
-          exact-active-class="active"
-          @click="menuOpen = false"
-        >
-          {{ item.label }}
-        </RouterLink>
+        <template v-if="loggedIn">
+          <p v-if="currentUser" class="nav-user">
+            <span class="nav-user-name">{{ currentUser.name }}</span>
+            <span class="nav-user-email">{{ currentUser.email }}</span>
+          </p>
+
+          <button class="nav-item nav-logout" type="button" @click="handleLogout">
+            Keluar
+          </button>
+        </template>
+
+        <template v-else>
+          <RouterLink
+            v-for="item in guestMenu"
+            :key="item.to"
+            :to="item.to"
+            class="nav-item"
+            exact-active-class="active"
+            @click="menuOpen = false"
+          >
+            {{ item.label }}
+          </RouterLink>
+        </template>
       </nav>
     </aside>
 
@@ -94,3 +132,35 @@ const accountMenu = [
     </footer>
   </div>
 </template>
+
+<style scoped>
+.nav-user {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 10px 13px;
+  background: var(--primary-soft);
+  border-radius: 12px;
+}
+
+.nav-user-name {
+  color: #20314a;
+  font: 800 13px var(--font-heading);
+}
+
+.nav-user-email {
+  color: #8290a6;
+  font: 600 11px var(--font-heading);
+  word-break: break-all;
+}
+
+.nav-logout {
+  cursor: pointer;
+}
+
+.nav-logout:hover {
+  color: #b42318;
+  background: #fef3f2;
+}
+</style>

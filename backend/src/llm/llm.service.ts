@@ -9,15 +9,12 @@ export class LlmService {
       throw new InternalServerErrorException('GROQ_API_KEY belum dikonfigurasi di file .env');
     }
 
-    try {
-      const completion = await this.groq.chat.completions.create({
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        model: 'openai/gpt-oss-120b',
-        temperature: 0.4,
-      });
+    const groq = new Groq({ apiKey });
+    const candidateModels = [
+      'llama-3.1-8b-instant',
+      'openai/gpt-oss-20b',
+      'openai/gpt-oss-120b',
+    ];
 
     let lastError: any;
 

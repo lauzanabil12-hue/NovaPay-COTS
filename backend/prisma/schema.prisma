@@ -98,7 +98,7 @@ model PosTransactionItem {
 }
 
 model Transaction {
-  id                String   @id
+  id                String   @id @default(uuid())
   title             String
   description       String?
   recipientOrSender String?
@@ -107,7 +107,7 @@ model Transaction {
   amount            Float
   status            String   @default("SUCCESS")
   createdAt         DateTime @default(now())
-  updatedAt         DateTime
+  updatedAt         DateTime @updatedAt
 
   @@index([createdAt])
   @@index([status, type])

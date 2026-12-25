@@ -10,5 +10,11 @@
  */
 export type * from './models/User'
 export type * from './models/ApiKey'
+export type * from './models/Inquiry'
+export type * from './models/Product'
+export type * from './models/PosTransaction'
+export type * from './models/PosTransactionItem'
 export type * from './models/Transaction'
+export type * from './models/Wallet'
+export type * from './models/Withdrawal'
 export type * from './commonInputTypes'

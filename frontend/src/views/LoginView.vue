@@ -1,10 +1,11 @@
 <script setup>
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AuthLayout from '../components/AuthLayout.vue'
 import { loginUser, saveSession } from '../services/api'
 
 const router = useRouter()
+const route = useRoute()
 
 const form = reactive({
   email: '',
@@ -29,7 +30,9 @@ async function handleSubmit() {
     // Simpan access_token + data user ke localStorage
     saveSession(data)
 
-    router.push('/dashboard')
+    // Kembali ke halaman yang tadi diminta penjaga rute, kalau ada.
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
+    router.push(redirect)
   } catch (error) {
     errorMessage.value = error.message
   } finally {
